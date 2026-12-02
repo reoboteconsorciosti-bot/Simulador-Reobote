@@ -11,7 +11,7 @@ const nextConfig = {
   serverExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
   // Garante que os templates HTML vão junto no build standalone/Vercel.
   outputFileTracingIncludes: {
-    '/api/proposal/pdf': ['./designerProposta/**/*'],
+    '/api/proposal/pdf': ['./designerProposta/**/*', './public/images/**/*'],
   },
 }
 

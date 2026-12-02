@@ -80,6 +80,25 @@ async function launchBrowser() {
   })
 }
 
+// Logo da Reobote: variável [[logoSrc]] dos templates (logo do cabeçalho/rodapé e marca d'água).
+const LOGO_FILE = path.join("public", "images", "LOGO REOBOTE (1).png")
+const TRANSPARENT_PIXEL =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+let logoDataUri: string | null = null
+
+/** Lê o arquivo da logo uma vez e devolve como data URI (o PDF não depende de site externo). */
+async function getLogoDataUri(): Promise<string> {
+  if (logoDataUri) return logoDataUri
+  try {
+    const buf = await readFile(path.join(process.cwd(), LOGO_FILE))
+    logoDataUri = `data:image/png;base64,${buf.toString("base64")}`
+    return logoDataUri
+  } catch (error) {
+    console.error(`Logo não encontrada em ${LOGO_FILE}:`, error)
+    return TRANSPARENT_PIXEL
+  }
+}
+
 /** Textos/ícone do template conforme o bem escolhido (Imóvel ou Automóvel). */
 export function withBemVars(data: Record<string, unknown>): Record<string, unknown> {
   const tipo = String(data.tipoBem ?? "").toLowerCase()
@@ -98,7 +117,7 @@ export async function renderProposalPdf(
   data: Record<string, unknown>,
 ): Promise<Buffer> {
   const raw = await readFile(path.join(process.cwd(), TEMPLATE_FILES[template]), "utf8")
-  const html = fillTemplate(raw, withBemVars(data))
+  const html = fillTemplate(raw, { ...withBemVars(data), logoSrc: await getLogoDataUri() })
 
   const browser = await launchBrowser()
   try {

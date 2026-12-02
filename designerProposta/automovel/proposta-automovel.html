@@ -52,7 +52,7 @@
             transform: translate(-50%, -50%);
             width: 80%;
             height: 80%;
-            background-image: url('https://reoboteconsorcios.com.br/wp-content/uploads/2024/01/cropped-icone-1.png');
+            background-image: url('[[logoSrc]]');
             background-repeat: no-repeat;
             background-position: center;
             background-size: contain;
@@ -151,10 +151,14 @@
         }
 
         .logo-area img {
-            max-width: 155px;
-            margin-bottom: 8px;
-            /* Logo preta sobre o fundo claro (igual ao template de construção) */
-            filter: brightness(0);
+            display: block;
+            width: 320px;
+            max-width: 100%;
+            height: 120px;
+            margin: 0 auto 4px auto;
+            /* Logo colorida (public/images/LOGO REOBOTE (1).png), recortada na faixa da marca */
+            object-fit: cover;
+            object-position: 50% 48.6%;
         }
 
         h1 {
@@ -366,7 +370,7 @@
     <div class="page-container">
         <div class="header">
             <div class="logo-area">
-                <img src="https://reoboteconsorcios.com.br/wp-content/uploads/2024/01/reobote-1a-300x171.png"
+                <img src="[[logoSrc]]"
                     alt="Reobote Consórcios">
             </div>
             <h1>Simulação Personalizada</h1>
