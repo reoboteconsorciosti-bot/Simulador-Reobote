@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto"
 import { NextResponse } from "next/server"
 
 import { prisma } from "@/lib/prisma"
@@ -29,10 +30,30 @@ export async function GET(request: Request) {
   }
 
   const email = payload.email.trim().toLowerCase()
-  const dbUser = await prisma.user.findUnique({ where: { email } })
-  if (!dbUser) {
-    return redirect("/login?error=sso_user_not_found")
+  if (!email.includes("@")) {
+    return redirect("/login?error=sso_invalid")
   }
+
+  // Quem foi cadastrado no CRM entra direto: o token só é emitido pelo CRM
+  // para membro ativo e vem assinado com o segredo compartilhado. Na primeira
+  // vez o usuário é criado aqui como Consultor (papel mínimo; Admin promove
+  // depois se precisar). A senha é um valor aleatório fora do formato pbkdf2,
+  // então essa conta só entra pelo CRM, nunca pelo formulário de login.
+  // upsert evita erro de e-mail duplicado com dois cliques ao mesmo tempo, e
+  // update vazio nunca mexe em papel/equipe de quem já existe.
+  const name = payload.name?.trim() || email.split("@")[0]
+  const dbUser = await prisma.user.upsert({
+    where: { email },
+    update: {},
+    create: {
+      email,
+      name,
+      role: "Consultor",
+      teamId: null,
+      photoUrl: null,
+      passwordHash: `crm-sso-only$${randomBytes(32).toString("hex")}`,
+    },
+  })
 
   const user: User = {
     uid: dbUser.id,
