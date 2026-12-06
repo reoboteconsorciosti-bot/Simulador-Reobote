@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Apresentação Método 3As</title>
+<!--
+  Apresentação com caneta: o PDF é desenhado pelo pdf.js (Mozilla, versão
+  "legacy", que roda até em navegador antigo/iPad) e uma camada de desenho
+  fica por cima. Funciona igual em qualquer navegador, com mouse, dedo ou
+  caneta. Os riscos ficam só na memória desta aba: fechou, volta limpo.
+  Para trocar a apresentação, basta substituir public/3As.pdf.
+-->
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bar: rgba(17, 24, 39, 0.94);
+    --bar-border: rgba(255, 255, 255, 0.08);
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --hover: rgba(255, 255, 255, 0.08);
+    --active: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  button { font: inherit; color: inherit; }
+
+  header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 44px; }
+  header h1 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .hint { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+  #stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  #sheet { position: relative; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: #fff; }
+  #sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #ink { touch-action: none; }
+  #sheet.busy #pdf { opacity: 0.55; transition: opacity 0.15s; }
+
+  #status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; text-align: center; padding: 16px; color: var(--muted); font-size: 14px; }
+  #status a { color: #93c5fd; }
+  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: #fff;
+    animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #toolbar { display: flex; align-items: center; gap: 4px; margin: 8px auto 12px; padding: 6px; max-width: calc(100% - 16px);
+    background: var(--bar); border: 1px solid var(--bar-border); border-radius: 14px; overflow-x: auto;
+    scrollbar-width: none; flex-shrink: 0; }
+  #toolbar::-webkit-scrollbar { display: none; }
+  .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--bar-border); flex-shrink: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 10px;
+    border: 0; border-radius: 10px; background: transparent; cursor: pointer; flex-shrink: 0; font-size: 13px; white-space: nowrap; }
+  .btn:hover { background: var(--hover); }
+  .btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
+  .btn[aria-pressed="true"] { background: var(--active); color: #fff; }
+  .btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+  .btn .label { display: inline; }
+  #counter { min-width: 64px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; flex-shrink: 0;
+    padding: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+  .swatch[aria-pressed="true"] { border-color: #fff; outline: 2px solid var(--active); outline-offset: 1px; }
+  .size { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0; }
+  .size:hover { background: var(--hover); }
+  .size[aria-pressed="true"] { background: rgba(37, 99, 235, 0.35); }
+  .size span { display: block; border-radius: 50%; background: currentColor; }
+  .group { display: inline-flex; align-items: center; gap: 4px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 720px) {
+    header .hint { display: none; }
+    .btn .label { display: none; }
+    .btn { min-width: 38px; padding: 0 8px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Apresentação Método 3As</h1>
+  <span class="hint">← → passam a página · P caneta · M marca-texto · E borracha · Ctrl+Z desfaz</span>
+</header>
+
+<main id="stage">
+  <div id="sheet" class="hidden">
+    <canvas id="pdf"></canvas>
+    <canvas id="ink"></canvas>
+  </div>
+  <div id="status"><div class="spinner"></div><div id="status-text">Carregando apresentação…</div></div>
+</main>
+
+<nav id="toolbar" aria-label="Ferramentas da apresentação">
+  <button class="btn" id="prev" title="Página anterior (←)" aria-label="Página anterior">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+  </button>
+  <span id="counter">– / –</span>
+  <button class="btn" id="next" title="Próxima página (→)" aria-label="Próxima página">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+  </button>
+
+  <span class="sep"></span>
+
+  <button class="btn" data-tool="navigate" title="Navegar: toque/clique passa a página, arraste para os lados (V)" aria-label="Navegar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
+    <span class="label">Navegar</span>
+  </button>
+  <button class="btn" data-tool="pen" title="Caneta (P)" aria-label="Caneta">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <span class="label">Caneta</span>
+  </button>
+  <button class="btn" data-tool="marker" title="Marca-texto (M)" aria-label="Marca-texto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+    <span class="label">Marca-texto</span>
+  </button>
+  <button class="btn" data-tool="eraser" title="Borracha: apaga o risco tocado (E)" aria-label="Borracha">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+    <span class="label">Borracha</span>
+  </button>
+
+  <span class="group" id="style-group">
+    <span class="sep"></span>
+    <span class="group" id="colors"></span>
+    <span class="sep"></span>
+    <span class="group" id="sizes"></span>
+  </span>
+
+  <span class="sep"></span>
+
+  <button class="btn" id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </button>
+  <button class="btn" id="clear" title="Limpar os riscos desta página" aria-label="Limpar página">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+    <span class="label">Limpar página</span>
+  </button>
+
+  <span class="sep"></span>
+
+  <button class="btn" id="fullscreen" title="Tela cheia (F)" aria-label="Tela cheia">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+  </button>
+  <a class="btn" id="download" title="Baixar o PDF original" aria-label="Baixar PDF" download>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+  </a>
+</nav>
+
+<script src="/pdfjs/pdf.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var PDF_URL = "/3As.pdf";
+
+  var PALETTES = {
+    pen: ["#e11d48", "#2563eb", "#16a34a", "#111827", "#ffffff"],
+    marker: ["#facc15", "#4ade80", "#f472b6", "#60a5fa"]
+  };
+  // Espessura como fração da largura da página: o risco mantém a proporção
+  // em qualquer tamanho de tela (e ao entrar/sair da tela cheia).
+  var SIZES = {
+    pen: [0.0022, 0.0045, 0.009],
+    marker: [0.012, 0.02, 0.032]
+  };
+  var ERASER_RADIUS_PX = 14;
+
+  var stage = document.getElementById("stage");
+  var sheet = document.getElementById("sheet");
+  var pdfCanvas = document.getElementById("pdf");
+  var inkCanvas = document.getElementById("ink");
+  var statusBox = document.getElementById("status");
+  var statusText = document.getElementById("status-text");
+  var counter = document.getElementById("counter");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+  var undoBtn = document.getElementById("undo");
+  var clearBtn = document.getElementById("clear");
+  var fsBtn = document.getElementById("fullscreen");
+  var styleGroup = document.getElementById("style-group");
+  var colorsBox = document.getElementById("colors");
+  var sizesBox = document.getElementById("sizes");
+  var toolButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tool]"));
+  document.getElementById("download").href = PDF_URL;
+
+  var doc = null;
+  var pageCount = 0;
+  var current = 1;
+  var pageSizes = {};      // página → {w, h} em pontos do PDF
+  var renderCache = {};    // página → {key, promise}
+  var layoutInfo = null;   // {page, cssW, cssH, dpr}
+
+  var tool = "navigate";
+  var color = { pen: PALETTES.pen[0], marker: PALETTES.marker[0] };
+  var sizeIndex = { pen: 1, marker: 1 };
+
+  var strokes = {};        // página → [stroke]
+  var history = {};        // página → [ação para desfazer]
+  var drawing = null;      // risco em andamento
+  var activePointer = null;
+  var gesture = null;      // navegação por toque/arraste
+
+  // ---------- carregamento ----------
+
+  if (!window.pdfjsLib) {
+    showError();
+    return;
+  }
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdfjs/pdf.worker.min.js";
+
+  var task = pdfjsLib.getDocument({ url: PDF_URL, verbosity: 0 });
+  task.onProgress = function (p) {
+    if (p && p.total) {
+      var pct = Math.min(99, Math.round((p.loaded / p.total) * 100));
+      statusText.textContent = "Carregando apresentação… " + pct + "%";
+    }
+  };
+  task.promise.then(function (loaded) {
+    doc = loaded;
+    pageCount = doc.numPages;
+    return ensureSize(1);
+  }).then(function () {
+    statusBox.classList.add("hidden");
+    sheet.classList.remove("hidden");
+    showPage(1);
+  }).catch(function () {
+    showError();
+  });
+
+  function showError() {
+    statusBox.classList.remove("hidden");
+    statusBox.innerHTML = "";
+    var msg = document.createElement("div");
+    msg.textContent = "Não foi possível abrir a apresentação aqui.";
+    var link = document.createElement("a");
+    link.href = PDF_URL;
+    link.textContent = "Abrir o PDF direto";
+    statusBox.appendChild(msg);
+    statusBox.appendChild(link);
+  }
+
+  function ensureSize(n) {
+    if (pageSizes[n]) return Promise.resolve(pageSizes[n]);
+    return doc.getPage(n).then(function (page) {
+      var vp = page.getViewport({ scale: 1 });
+      pageSizes[n] = { w: vp.width, h: vp.height };
+      return pageSizes[n];
+    });
+  }
+
+  // ---------- desenho do PDF ----------
+
+  function computeLayout(n) {
+    var size = pageSizes[n];
+    var pad = window.innerWidth < 720 ? 8 : 20;
+    var availW = Math.max(50, stage.clientWidth - pad * 2);
+    var availH = Math.max(50, stage.clientHeight - pad * 2);
+    var scale = Math.min(availW / size.w, availH / size.h);
+    var cssW = Math.floor(size.w * scale);
+    var cssH = Math.floor(size.h * scale);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Teto de pixels para não estourar a memória de celular/tablet.
+    if (cssW * dpr > 4096) dpr = 4096 / cssW;
+    return { page: n, cssW: cssW, cssH: cssH, dpr: dpr };
+  }
+
+  function cacheKey(l) { return l.cssW + "x" + l.cssH + "@" + l.dpr.toFixed(3); }
+
+  function rendered(n, l) {
+    var key = cacheKey(l);
+    var entry = renderCache[n];
+    if (entry && entry.key === key) return entry.promise;
+    var promise = ensureSize(n).then(function () {
+      return doc.getPage(n);
+    }).then(function (page) {
+      var size = pageSizes[n];
+      var scale = Math.min(l.cssW / size.w, l.cssH / size.h) * l.dpr;
+      var viewport = page.getViewport({ scale: scale });
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () { return canvas; });
+    });
+    renderCache[n] = { key: key, promise: promise };
+    promise.catch(function () { if (renderCache[n] && renderCache[n].promise === promise) delete renderCache[n]; });
+    return promise;
+  }
+
+  function trimCache() {
+    Object.keys(renderCache).forEach(function (k) {
+      if (Math.abs(Number(k) - current) > 2) delete renderCache[k];
+    });
+  }
+
+  function showPage(n) {
+    if (!doc) return;
+    n = Math.max(1, Math.min(pageCount, n));
+    finishStroke();
+    current = n;
+    counter.textContent = n + " / " + pageCount;
+    prevBtn.disabled = n <= 1;
+    nextBtn.disabled = n >= pageCount;
+    updateEditButtons();
+
+    ensureSize(n).then(function () {
+      if (current !== n) return;
+      var l = computeLayout(n);
+      var sizeChanged = !layoutInfo || layoutInfo.cssW !== l.cssW || layoutInfo.cssH !== l.cssH || layoutInfo.dpr !== l.dpr;
+      layoutInfo = l;
+      sheet.style.width = l.cssW + "px";
+      sheet.style.height = l.cssH + "px";
+      var bw = Math.round(l.cssW * l.dpr);
+      var bh = Math.round(l.cssH * l.dpr);
+      if (sizeChanged || pdfCanvas.width !== bw || pdfCanvas.height !== bh) {
+        pdfCanvas.width = bw; pdfCanvas.height = bh;
+      }
+      inkCanvas.width = bw; inkCanvas.height = bh;
+      redrawInk();
+
+      sheet.classList.add("busy");
+      rendered(n, l).then(function (canvas) {
+        if (current !== n || layoutInfo !== l) return;
+        var ctx = pdfCanvas.getContext("2d");
+        ctx.drawImage(canvas, 0, 0, pdfCanvas.width, pdfCanvas.height);
+        sheet.classList.remove("busy");
+        // Já prepara as vizinhas: passar a página fica instantâneo.
+        [n + 1, n - 1].forEach(function (m) {
+          if (m >= 1 && m <= pageCount) ensureSize(m).then(function () { rendered(m, computeLayout(m)).catch(function () {}); });
+        });
+        trimCache();
+      }).catch(function () {
+        if (current === n) sheet.classList.remove("busy");
+      });
+    });
+  }
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (doc) showPage(current); }, 120);
+  });
+
+  // ---------- riscos ----------
+
+  function pageStrokes(n) { return strokes[n] || (strokes[n] = []); }
+  function pageHistory(n) { return history[n] || (history[n] = []); }
+
+  function strokeWidthPx(s) { return s.width * layoutInfo.cssW * layoutInfo.dpr; }
+
+  function paintStroke(ctx, s) {
+    var pts = s.points;
+    if (!pts.length) return;
+    var w = layoutInfo.cssW * layoutInfo.dpr;
+    var h = layoutInfo.cssH * layoutInfo.dpr;
+    ctx.save();
+    ctx.globalAlpha = s.tool === "marker" ? 0.38 : 1;
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.lineWidth = strokeWidthPx(s);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(pts[0][0] * w, pts[0][1] * h, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Curvas pelos pontos médios: traço suave mesmo com poucos pontos.
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+      for (var i = 1; i < pts.length - 1; i++) {
+        var mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        var my = (pts[i][1] + pts[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(pts[i][0] * w, pts[i][1] * h, mx * w, my * h);
+      }
+      var last = pts[pts.length - 1];
+      ctx.lineTo(last[0] * w, last[1] * h);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  var redrawQueued = false;
+  function queueRedraw() {
+    if (redrawQueued) return;
+    redrawQueued = true;
+    requestAnimationFrame(function () { redrawQueued = false; redrawInk(); });
+  }
+
+  function redrawInk() {
+    if (!layoutInfo) return;
+    var ctx = inkCanvas.getContext("2d");
+    ctx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
+    var list = pageStrokes(current);
+    for (var i = 0; i < list.length; i++) paintStroke(ctx, list[i]);
+    if (drawing) paintStroke(ctx, drawing);
+  }
+
+  function pointFromEvent(e) {
+    var r = inkCanvas.getBoundingClientRect();
+    return [
+      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))
+    ];
+  }
+
+  function finishStroke() {
+    if (!drawing) return;
+    var s = drawing;
+    drawing = null;
+    activePointer = null;
+    pageStrokes(s.page).push(s);
+    pageHistory(s.page).push({ type: "add", stroke: s });
+    updateEditButtons();
+    redrawInk();
+  }
+
+  function distToSegment(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    var len = dx * dx + dy * dy;
+    var t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+    var cx = ax + t * dx, cy = ay + t * dy;
+    return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
+  }
+
+  function eraseAt(pt) {
+    var list = pageStrokes(current);
+    var w = layoutInfo.cssW, h = layoutInfo.cssH;
+    var px = pt[0] * w, py = pt[1] * h;
+    var removed = [];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var s = list[i];
+      var reach = ERASER_RADIUS_PX + (s.width * w) / 2;
+      var pts = s.points, hit = false;
+      for (var j = 0; j < pts.length && !hit; j++) {
+        var a = pts[j], b = pts[Math.min(j + 1, pts.length - 1)];
+        if (distToSegment(px, py, a[0] * w, a[1] * h, b[0] * w, b[1] * h) <= reach) hit = true;
+      }
+      if (hit) { removed.push({ stroke: s, index: i }); list.splice(i, 1); }
+    }
+    if (removed.length) {
+      pageHistory(current).push({ type: "erase", items: removed });
+      updateEditButtons();
+      redrawInk();
+    }
+  }
+
+  function undo() {
+    finishStroke();
+    var h = pageHistory(current);
+    var action = h.pop();
+    if (!action) return;
+    var list = pageStrokes(current);
+    if (action.type === "add") {
+      var idx = list.indexOf(action.stroke);
+      if (idx >= 0) list.splice(idx, 1);
+    } else if (action.type === "erase") {
+      action.items.slice().sort(function (a, b) { return a.index - b.index; }).forEach(function (it) {
+        list.splice(Math.min(it.index, list.length), 0, it.stroke);
+      });
+    } else if (action.type === "clear") {
+      strokes[current] = action.strokes.slice();
+    }
+    updateEditButtons();
+    redrawInk();
+  }
+
+  function clearPage() {
+    finishStroke();
+    var list = pageStrokes(current);
+    if (!list.length) return;
+    pageHistory(current).push({ type: "clear", strokes: list.slice() });
+    strokes[current] = [];
+    updateEditButtons();
+    redrawInk();
+  }
+
+  function updateEditButtons() {
+    undoBtn.disabled = !pageHistory(current).length;
+    clearBtn.disabled = !pageStrokes(current).length;
+  }
+
+  // ---------- ponteiro (mouse, dedo, caneta) ----------
+
+  function onDown(e) {
+    if (!doc || !layoutInfo) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    if (activePointer !== null) return; // ignora o segundo dedo
+    activePointer = e.pointerId;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* navegador antigo */ }
+    e.preventDefault();
+
+    if (tool === "navigate") {
+      gesture = { x: e.clientX, y: e.clientY, t: Date.now() };
+      return;
+    }
+    var onSheet = e.target === inkCanvas || e.target === pdfCanvas;
+    if (!onSheet) { activePointer = null; return; }
+    var pt = pointFromEvent(e);
+    if (tool === "eraser") { eraseAt(pt); return; }
+    drawing = {
+      page: current,
+      tool: tool,
+      color: color[tool],
+      width: SIZES[tool][sizeIndex[tool]],
+      points: [pt]
+    };
+    queueRedraw();
+  }
+
+  function onMove(e) {
+    if (e.pointerId !== activePointer) return;
+    e.preventDefault();
+    if (tool === "eraser") { eraseAt(pointFromEvent(e)); return; }
+    if (!drawing) return;
+    var events = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+    if (!events || !events.length) events = [e];
+    for (var i = 0; i < events.length; i++) {
+      var pt = pointFromEvent(events[i]);
+      var last = drawing.points[drawing.points.length - 1];
+      var dx = (pt[0] - last[0]) * layoutInfo.cssW, dy = (pt[1] - last[1]) * layoutInfo.cssH;
+      if (dx * dx + dy * dy >= 1) drawing.points.push(pt);
+    }
+    queueRedraw();
+  }
+
+  function onUp(e) {
+    if (e.pointerId !== activePointer) return;
+    activePointer = null;
+    if (tool === "navigate" && gesture) {
+      var dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
+      gesture = null;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        showPage(current + (dx < 0 ? 1 : -1));
+      } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && e.type === "pointerup") {
+        var r = stage.getBoundingClientRect();
+        showPage(current + (e.clientX - r.left < r.width * 0.3 ? -1 : 1));
+      }
+      return;
+    }
+    finishStroke();
+  }
+
+  stage.addEventListener("pointerdown", onDown);
+  stage.addEventListener("pointermove", onMove);
+  stage.addEventListener("pointerup", onUp);
+  stage.addEventListener("pointercancel", onUp);
+  stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  // ---------- ferramentas ----------
+
+  function setTool(t) {
+    finishStroke();
+    tool = t;
+    toolButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === t)); });
+    styleGroup.classList.toggle("hidden", t !== "pen" && t !== "marker");
+    stage.style.cursor = t === "navigate" ? "default"
+      : t === "eraser" ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='12' fill='rgba(255,255,255,0.35)' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E\") 14 14, crosshair"
+      : "crosshair";
+    if (t === "pen" || t === "marker") buildStyleControls();
+  }
+
+  function buildStyleControls() {
+    colorsBox.innerHTML = "";
+    PALETTES[tool].forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "swatch";
+      b.style.background = c;
+      b.title = "Cor";
+      b.setAttribute("aria-label", "Cor " + c);
+      b.setAttribute("aria-pressed", String(color[tool] === c));
+      b.addEventListener("click", function () { color[tool] = c; buildStyleControls(); });
+      colorsBox.appendChild(b);
+    });
+    sizesBox.innerHTML = "";
+    var labels = ["Fino", "Médio", "Grosso"];
+    var dots = [6, 10, 16];
+    SIZES[tool].forEach(function (_, i) {
+      var b = document.createElement("button");
+      b.className = "size";
+      b.title = labels[i];
+      b.setAttribute("aria-label", "Espessura " + labels[i].toLowerCase());
+      b.setAttribute("aria-pressed", String(sizeIndex[tool] === i));
+      var dot = document.createElement("span");
+      dot.style.width = dot.style.height = dots[i] + "px";
+      dot.style.color = color[tool];
+      b.appendChild(dot);
+      b.addEventListener("click", function () { sizeIndex[tool] = i; buildStyleControls(); });
+      sizesBox.appendChild(b);
+    });
+  }
+
+  // Clique com mouse não deixa o botão focado: senão o espaço/Enter usados
+  // para passar a página também acionariam o último botão clicado.
+  document.getElementById("toolbar").addEventListener("mousedown", function (e) { e.preventDefault(); });
+
+  toolButtons.forEach(function (b) {
+    b.addEventListener("click", function () { setTool(b.getAttribute("data-tool")); });
+  });
+  prevBtn.addEventListener("click", function () { showPage(current - 1); });
+  nextBtn.addEventListener("click", function () { showPage(current + 1); });
+  undoBtn.addEventListener("click", undo);
+  clearBtn.addEventListener("click", clearPage);
+
+  // ---------- tela cheia ----------
+
+  var root = document.documentElement;
+  var canFullscreen = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+  if (!canFullscreen) fsBtn.classList.add("hidden");
+  function toggleFullscreen() {
+    var active = document.fullscreenElement || document.webkitFullscreenElement;
+    if (active) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } else if (root.requestFullscreen) {
+      root.requestFullscreen().catch(function () {});
+    } else if (root.webkitRequestFullscreen) {
+      root.webkitRequestFullscreen();
+    }
+  }
+  fsBtn.addEventListener("click", toggleFullscreen);
+
+  // ---------- teclado ----------
+
+  document.addEventListener("keydown", function (e) {
+    var k = e.key;
+    if ((e.ctrlKey || e.metaKey) && (k === "z" || k === "Z")) { e.preventDefault(); undo(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "ArrowDown") { e.preventDefault(); showPage(current + 1); }
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "ArrowUp") { e.preventDefault(); showPage(current - 1); }
+    else if (k === "Home") { e.preventDefault(); showPage(1); }
+    else if (k === "End") { e.preventDefault(); showPage(pageCount); }
+    else if (k === "p" || k === "P") setTool("pen");
+    else if (k === "m" || k === "M") setTool("marker");
+    else if (k === "e" || k === "E") setTool("eraser");
+    else if (k === "v" || k === "V") setTool("navigate");
+    else if (k === "f" || k === "F") { if (canFullscreen) toggleFullscreen(); }
+  });
+
+  setTool("navigate");
+})();
+</script>
+</body>
+</html>
