@@ -500,7 +500,9 @@
 
   function onDown(e) {
     if (!doc || !layoutInfo) return;
-    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    // Mouse: botão esquerdo usa a ferramenta escolhida; o direito apaga.
+    var rightMouse = e.pointerType === "mouse" && e.button === 2;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse" && !rightMouse) return;
     if (activePointer !== null) return; // ignora o segundo dedo
     activePointer = e.pointerId;
     try { stage.setPointerCapture(e.pointerId); } catch (err) { /* navegador antigo */ }
@@ -510,6 +512,7 @@
     // apaga, qualquer que seja a ferramenta escolhida na barra.
     gestureTool = tool;
     if (e.pointerType === "pen" && ((e.buttons & 32) || (e.buttons & 2) || e.button === 5 || e.button === 2)) gestureTool = "eraser";
+    if (rightMouse) gestureTool = "eraser";
 
     if (gestureTool === "navigate") {
       gesture = { x: e.clientX, y: e.clientY, t: Date.now() };
