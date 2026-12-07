@@ -34,23 +34,22 @@
     animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Ferramentas no canto: só uma setinha; as opções abrem ao clicar nela. */
+  /* Ferramentas no canto: sempre à vista só Navegar, Caneta e Borracha;
+     a seta abre o resto (marca-texto, cor, espessura, desfazer, páginas...). */
   #dock { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px); z-index: 10; }
-  body.drawing #dock { pointer-events: none; }
-  #toolbar { display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0;
+    display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); z-index: 10;
     background: rgba(18, 18, 20, 0.72); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
-    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-    overflow-x: auto; scrollbar-width: none; transform-origin: right center;
-    transition: opacity 0.2s ease, transform 0.2s ease; }
-  #toolbar::-webkit-scrollbar { display: none; }
-  #toolbar.closed { opacity: 0; pointer-events: none; transform: translateX(16px) scale(0.96); position: absolute; right: 44px; visibility: hidden; }
-  #toggle { width: 36px; height: 36px; padding: 0; border-radius: 999px; cursor: pointer; flex-shrink: 0;
-    display: inline-flex; align-items: center; justify-content: center; color: #fff;
-    background: rgba(18, 18, 20, 0.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.12); opacity: 0.55; transition: opacity 0.2s ease, background 0.2s ease; }
-  #toggle:hover, #toggle[aria-expanded="true"] { opacity: 1; }
-  #toggle svg { width: 18px; height: 18px; transition: transform 0.2s ease; }
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); }
+  body.drawing #dock { pointer-events: none; }
+  #toolbar { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  #extras { display: flex; align-items: center; gap: 2px; min-width: 0; max-width: 1400px; overflow-x: auto; scrollbar-width: none;
+    border-radius: 999px; transition: max-width 0.28s ease, opacity 0.2s ease; }
+  #extras::-webkit-scrollbar { display: none; }
+  #extras.closed { max-width: 0; opacity: 0; overflow: hidden; pointer-events: none; visibility: hidden;
+    transition: max-width 0.28s ease, opacity 0.2s ease, visibility 0s linear 0.28s; }
+  #toggle { color: rgba(255, 255, 255, 0.55); }
+  #toggle svg { transition: transform 0.2s ease; }
+  #toggle[aria-expanded="true"] { color: #fff; }
   #toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
   .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
@@ -86,17 +85,44 @@
 </main>
 
 <div id="dock">
-<nav id="toolbar" class="closed" aria-label="Ferramentas da apresentação">
-  <button class="btn" id="prev" title="Página anterior (←)" aria-label="Página anterior">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-  </button>
-  <span id="counter">– / –</span>
-  <button class="btn" id="next" title="Próxima página (→)" aria-label="Próxima página">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-  </button>
+  <!-- Opções extras: só aparecem ao clicar na seta. -->
+  <div id="extras" class="closed">
+    <button class="btn" data-tool="marker" title="Marca-texto (M)" aria-label="Marca-texto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
+      <span class="label">Marca-texto</span>
+    </button>
+    <span class="sep"></span>
+    <span class="group" id="colors"></span>
+    <span class="sep"></span>
+    <span class="group" id="sizes"></span>
+    <span class="sep"></span>
+    <button class="btn" id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+    </button>
+    <button class="btn" id="clear" title="Limpar os riscos desta página" aria-label="Limpar página">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      <span class="label">Limpar página</span>
+    </button>
+    <span class="sep"></span>
+    <button class="btn" id="prev" title="Página anterior (←)" aria-label="Página anterior">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <span id="counter">– / –</span>
+    <button class="btn" id="next" title="Próxima página (→)" aria-label="Próxima página">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+    </button>
+    <span class="sep"></span>
+    <button class="btn" id="fullscreen" title="Tela cheia (F)" aria-label="Tela cheia">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+    </button>
+    <a class="btn" id="download" title="Baixar o PDF original" aria-label="Baixar PDF" download>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+    </a>
+    <span class="sep"></span>
+  </div>
 
-  <span class="sep"></span>
-
+  <!-- Sempre à vista: só o essencial. -->
+  <nav id="toolbar" aria-label="Ferramentas da apresentação">
   <button class="btn" data-tool="navigate" title="Navegar: toque/clique passa a página, arraste para os lados (V)" aria-label="Navegar">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7.07 17 2.51-7.39L21 11.07z"/></svg>
     <span class="label">Navegar</span>
@@ -105,44 +131,14 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     <span class="label">Caneta</span>
   </button>
-  <button class="btn" data-tool="marker" title="Marca-texto (M)" aria-label="Marca-texto">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
-    <span class="label">Marca-texto</span>
-  </button>
-  <button class="btn" data-tool="eraser" title="Borracha: apaga por onde passar (E)" aria-label="Borracha">
+  <button class="btn" data-tool="eraser" title="Borracha: apaga o risco tocado (E)" aria-label="Borracha">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
     <span class="label">Borracha</span>
   </button>
-
-  <span class="group" id="style-group">
-    <span class="sep"></span>
-    <span class="group" id="colors"></span>
-    <span class="sep"></span>
-    <span class="group" id="sizes"></span>
-  </span>
-
-  <span class="sep"></span>
-
-  <button class="btn" id="undo" title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+  </nav>
+  <button class="btn" id="toggle" title="Mais opções" aria-label="Mais opções" aria-expanded="false" aria-controls="extras">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
   </button>
-  <button class="btn" id="clear" title="Limpar os riscos desta página" aria-label="Limpar página">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-    <span class="label">Limpar página</span>
-  </button>
-
-  <span class="sep"></span>
-
-  <button class="btn" id="fullscreen" title="Tela cheia (F)" aria-label="Tela cheia">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-  </button>
-  <a class="btn" id="download" title="Baixar o PDF original" aria-label="Baixar PDF" download>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
-  </a>
-</nav>
-<button id="toggle" title="Abrir ferramentas" aria-label="Abrir ferramentas" aria-expanded="false" aria-controls="toolbar">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-</button>
 </div>
 
 <script src="/pdfjs/pdf.min.js"></script>
@@ -176,7 +172,6 @@
   var undoBtn = document.getElementById("undo");
   var clearBtn = document.getElementById("clear");
   var fsBtn = document.getElementById("fullscreen");
-  var styleGroup = document.getElementById("style-group");
   var colorsBox = document.getElementById("colors");
   var sizesBox = document.getElementById("sizes");
   var toolButtons = Array.prototype.slice.call(document.querySelectorAll("[data-tool]"));
@@ -190,6 +185,7 @@
   var layoutInfo = null;   // {page, cssW, cssH, dpr}
 
   var tool = "navigate";
+  var styleTool = "pen";   // de quem são a cor/espessura mostradas: caneta ou marca-texto
   var color = { pen: PALETTES.pen[0], marker: PALETTES.marker[0] };
   var sizeIndex = { pen: 1, marker: 1 };
 
@@ -428,54 +424,29 @@
     return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
   }
 
-  // Borracha: apaga só o trecho por onde passa (o resto do risco fica).
-  // O risco tocado é "adensado" (um ponto a cada ~3 px) para o corte sair
-  // justo mesmo em traço rápido, com poucos pontos; o que sobra de cada lado
-  // vira um risco novo. Os riscos originais nunca são alterados (o desfazer
-  // devolve a lista de antes do gesto inteiro).
+  // Borracha: apaga o risco INTEIRO que ela tocar (pedido do usuário; a
+  // versão que apagava só o trecho foi descartada). Os riscos nunca são
+  // alterados: o desfazer devolve a lista de antes do gesto inteiro.
   function eraseAt(pt) {
     var list = pageStrokes(current);
     var w = layoutInfo.cssW, h = layoutInfo.cssH;
     var px = pt[0] * w, py = pt[1] * h;
-    var out = [], changed = false;
+    var out = [];
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
       var reach = ERASER_RADIUS_PX + (s.width * w) / 2;
-      var pts = s.points, hit = false, j;
-      for (j = 0; j < pts.length && !hit; j++) {
+      var pts = s.points, hit = false;
+      for (var j = 0; j < pts.length && !hit; j++) {
         var a = pts[j], b = pts[Math.min(j + 1, pts.length - 1)];
         if (distToSegment(px, py, a[0] * w, a[1] * h, b[0] * w, b[1] * h) <= reach) hit = true;
       }
-      if (!hit) { out.push(s); continue; }
-      changed = true;
-      var dense = [pts[0]];
-      for (j = 1; j < pts.length; j++) {
-        var p0 = pts[j - 1], p1 = pts[j];
-        var dx = (p1[0] - p0[0]) * w, dy = (p1[1] - p0[1]) * h;
-        var n = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / 3));
-        for (var k = 1; k <= n; k++) dense.push([p0[0] + ((p1[0] - p0[0]) * k) / n, p0[1] + ((p1[1] - p0[1]) * k) / n]);
-      }
-      var run = [];
-      for (j = 0; j < dense.length; j++) {
-        var ex = dense[j][0] * w - px, ey = dense[j][1] * h - py;
-        if (ex * ex + ey * ey <= reach * reach) {
-          if (run.length > 1) out.push(pieceOf(s, run));
-          run = [];
-        } else {
-          run.push(dense[j]);
-        }
-      }
-      if (run.length > 1) out.push(pieceOf(s, run));
+      if (!hit) out.push(s);
     }
-    if (changed) {
+    if (out.length !== list.length) {
       strokes[current] = out;
       eraseDirty = true;
       redrawInk();
     }
-  }
-
-  function pieceOf(s, points) {
-    return { page: s.page, tool: s.tool, color: s.color, width: s.width, points: points };
   }
 
   function beginErase(pt) {
@@ -615,23 +586,23 @@
   stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   // ---------- ferramentas no canto ----------
-  // A apresentação é o que importa (tablet/TV): fica só uma setinha no canto.
-  // Clicar nela abre/fecha as opções. Enquanto a pessoa risca, o canto não
-  // recebe toque (body.drawing), então o traço passa por baixo sem travar.
+  // A apresentação é o que importa (tablet/TV): no canto ficam só Navegar,
+  // Caneta e Borracha. A seta abre/fecha o resto. Enquanto a pessoa risca, o
+  // canto não recebe toque (body.drawing): o traço passa por baixo sem travar.
 
-  var toolbar = document.getElementById("toolbar");
+  var dock = document.getElementById("dock");
+  var extras = document.getElementById("extras");
   var toggle = document.getElementById("toggle");
   var cursorTimer = null;
 
   function setOpen(open) {
-    toolbar.classList.toggle("closed", !open);
+    extras.classList.toggle("closed", !open);
     toggle.setAttribute("aria-expanded", String(open));
-    var label = open ? "Fechar ferramentas" : "Abrir ferramentas";
+    var label = open ? "Menos opções" : "Mais opções";
     toggle.title = label;
     toggle.setAttribute("aria-label", label);
   }
-  toggle.addEventListener("click", function () { setOpen(toolbar.classList.contains("closed")); });
-  toggle.addEventListener("mousedown", function (e) { e.preventDefault(); });
+  toggle.addEventListener("click", function () { setOpen(extras.classList.contains("closed")); });
 
   document.addEventListener("mousemove", function () {
     // Cursor some quando o mouse fica parado (bom para TV/projetor).
@@ -646,45 +617,51 @@
     finishStroke();
     tool = t;
     toolButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-tool") === t)); });
-    styleGroup.classList.toggle("hidden", t !== "pen" && t !== "marker");
+    if (t === "pen" || t === "marker") styleTool = t;
     stage.style.cursor = t === "navigate" ? "default"
       : t === "eraser" ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='12' fill='rgba(255,255,255,0.35)' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E\") 14 14, crosshair"
       : "crosshair";
-    if (t === "pen" || t === "marker") buildStyleControls();
+    buildStyleControls();
   }
 
   function buildStyleControls() {
     colorsBox.innerHTML = "";
-    PALETTES[tool].forEach(function (c) {
+    PALETTES[styleTool].forEach(function (c) {
       var b = document.createElement("button");
       b.className = "swatch";
       b.style.background = c;
       b.title = "Cor";
       b.setAttribute("aria-label", "Cor " + c);
-      b.setAttribute("aria-pressed", String(color[tool] === c));
-      b.addEventListener("click", function () { color[tool] = c; buildStyleControls(); });
+      b.setAttribute("aria-pressed", String(color[styleTool] === c));
+      b.addEventListener("click", function () { color[styleTool] = c; pickStyle(); });
       colorsBox.appendChild(b);
     });
     sizesBox.innerHTML = "";
     var labels = ["Fino", "Médio", "Grosso"];
     var dots = [6, 10, 16];
-    SIZES[tool].forEach(function (_, i) {
+    SIZES[styleTool].forEach(function (_, i) {
       var b = document.createElement("button");
       b.className = "size";
       b.title = labels[i];
       b.setAttribute("aria-label", "Espessura " + labels[i].toLowerCase());
-      b.setAttribute("aria-pressed", String(sizeIndex[tool] === i));
+      b.setAttribute("aria-pressed", String(sizeIndex[styleTool] === i));
       var dot = document.createElement("span");
       dot.style.width = dot.style.height = dots[i] + "px";
       b.appendChild(dot);
-      b.addEventListener("click", function () { sizeIndex[tool] = i; buildStyleControls(); });
+      b.addEventListener("click", function () { sizeIndex[styleTool] = i; pickStyle(); });
       sizesBox.appendChild(b);
     });
   }
 
+  // Escolher cor ou espessura já deixa a pessoa pronta para riscar: se estava
+  // em Navegar/Borracha, volta para a caneta (ou marca-texto) dessa cor.
+  function pickStyle() {
+    if (tool !== styleTool) setTool(styleTool); else buildStyleControls();
+  }
+
   // Clique com mouse não deixa o botão focado: senão o espaço/Enter usados
   // para passar a página também acionariam o último botão clicado.
-  document.getElementById("toolbar").addEventListener("mousedown", function (e) { e.preventDefault(); });
+  dock.addEventListener("mousedown", function (e) { e.preventDefault(); });
 
   toolButtons.forEach(function (b) {
     b.addEventListener("click", function () { setTool(b.getAttribute("data-tool")); });
