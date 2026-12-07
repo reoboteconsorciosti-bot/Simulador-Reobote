@@ -34,24 +34,24 @@
     animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* Barra flutuante: pílula pequena, só ícones, some sozinha. */
-  #toolbar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
-    display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 16px);
+  /* Ferramentas no canto: só uma setinha; as opções abrem ao clicar nela. */
+  #dock { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex; align-items: center; gap: 6px; max-width: calc(100vw - 24px); z-index: 10; }
+  body.drawing #dock { pointer-events: none; }
+  #toolbar { display: flex; align-items: center; gap: 2px; padding: 4px; min-width: 0;
     background: rgba(18, 18, 20, 0.72); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
     border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
-    overflow-x: auto; scrollbar-width: none; z-index: 10;
-    transition: opacity 0.25s ease, transform 0.25s ease; }
+    overflow-x: auto; scrollbar-width: none; transform-origin: right center;
+    transition: opacity 0.2s ease, transform 0.2s ease; }
   #toolbar::-webkit-scrollbar { display: none; }
-  #toolbar.away { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(12px); }
-  body.drawing #toolbar, body.drawing #handle { pointer-events: none; }
-
-  /* Tracinho discreto que traz a barra de volta (toque/clique). */
-  #handle { position: fixed; left: 50%; bottom: env(safe-area-inset-bottom, 0px); transform: translateX(-50%);
-    width: 96px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 9;
-    display: flex; align-items: flex-end; justify-content: center; transition: opacity 0.25s ease; }
-  #handle span { display: block; width: 40px; height: 4px; margin-bottom: 8px; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.38); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
-  #handle.away { opacity: 0; pointer-events: none; }
+  #toolbar.closed { opacity: 0; pointer-events: none; transform: translateX(16px) scale(0.96); position: absolute; right: 44px; visibility: hidden; }
+  #toggle { width: 36px; height: 36px; padding: 0; border-radius: 999px; cursor: pointer; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center; color: #fff;
+    background: rgba(18, 18, 20, 0.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12); opacity: 0.55; transition: opacity 0.2s ease, background 0.2s ease; }
+  #toggle:hover, #toggle[aria-expanded="true"] { opacity: 1; }
+  #toggle svg { width: 18px; height: 18px; transition: transform 0.2s ease; }
+  #toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 
   .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
   .btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
@@ -85,9 +85,8 @@
   <div id="status"><div class="spinner"></div><div id="status-text">Carregando apresentação…</div></div>
 </main>
 
-<button id="handle" class="away" title="Mostrar ferramentas" aria-label="Mostrar ferramentas"><span></span></button>
-
-<nav id="toolbar" aria-label="Ferramentas da apresentação">
+<div id="dock">
+<nav id="toolbar" class="closed" aria-label="Ferramentas da apresentação">
   <button class="btn" id="prev" title="Página anterior (←)" aria-label="Página anterior">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
   </button>
@@ -110,7 +109,7 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>
     <span class="label">Marca-texto</span>
   </button>
-  <button class="btn" data-tool="eraser" title="Borracha: apaga o risco tocado (E)" aria-label="Borracha">
+  <button class="btn" data-tool="eraser" title="Borracha: apaga por onde passar (E)" aria-label="Borracha">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
     <span class="label">Borracha</span>
   </button>
@@ -141,6 +140,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
   </a>
 </nav>
+<button id="toggle" title="Abrir ferramentas" aria-label="Abrir ferramentas" aria-expanded="false" aria-controls="toolbar">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+</button>
+</div>
 
 <script src="/pdfjs/pdf.min.js"></script>
 <script>
@@ -195,6 +198,10 @@
   var drawing = null;      // risco em andamento
   var activePointer = null;
   var gesture = null;      // navegação por toque/arraste
+  var gestureTool = "navigate"; // ferramenta DESTE toque (o botão da caneta vira borracha)
+  var eraseBefore = null;  // riscos da página antes do gesto de borracha (para desfazer)
+  var erasePage = 1;
+  var eraseDirty = false;
 
   // ---------- carregamento ----------
 
@@ -421,26 +428,70 @@
     return Math.sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy));
   }
 
+  // Borracha: apaga só o trecho por onde passa (o resto do risco fica).
+  // O risco tocado é "adensado" (um ponto a cada ~3 px) para o corte sair
+  // justo mesmo em traço rápido, com poucos pontos; o que sobra de cada lado
+  // vira um risco novo. Os riscos originais nunca são alterados (o desfazer
+  // devolve a lista de antes do gesto inteiro).
   function eraseAt(pt) {
     var list = pageStrokes(current);
     var w = layoutInfo.cssW, h = layoutInfo.cssH;
     var px = pt[0] * w, py = pt[1] * h;
-    var removed = [];
-    for (var i = list.length - 1; i >= 0; i--) {
+    var out = [], changed = false;
+    for (var i = 0; i < list.length; i++) {
       var s = list[i];
       var reach = ERASER_RADIUS_PX + (s.width * w) / 2;
-      var pts = s.points, hit = false;
-      for (var j = 0; j < pts.length && !hit; j++) {
+      var pts = s.points, hit = false, j;
+      for (j = 0; j < pts.length && !hit; j++) {
         var a = pts[j], b = pts[Math.min(j + 1, pts.length - 1)];
         if (distToSegment(px, py, a[0] * w, a[1] * h, b[0] * w, b[1] * h) <= reach) hit = true;
       }
-      if (hit) { removed.push({ stroke: s, index: i }); list.splice(i, 1); }
+      if (!hit) { out.push(s); continue; }
+      changed = true;
+      var dense = [pts[0]];
+      for (j = 1; j < pts.length; j++) {
+        var p0 = pts[j - 1], p1 = pts[j];
+        var dx = (p1[0] - p0[0]) * w, dy = (p1[1] - p0[1]) * h;
+        var n = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / 3));
+        for (var k = 1; k <= n; k++) dense.push([p0[0] + ((p1[0] - p0[0]) * k) / n, p0[1] + ((p1[1] - p0[1]) * k) / n]);
+      }
+      var run = [];
+      for (j = 0; j < dense.length; j++) {
+        var ex = dense[j][0] * w - px, ey = dense[j][1] * h - py;
+        if (ex * ex + ey * ey <= reach * reach) {
+          if (run.length > 1) out.push(pieceOf(s, run));
+          run = [];
+        } else {
+          run.push(dense[j]);
+        }
+      }
+      if (run.length > 1) out.push(pieceOf(s, run));
     }
-    if (removed.length) {
-      pageHistory(current).push({ type: "erase", items: removed });
-      updateEditButtons();
+    if (changed) {
+      strokes[current] = out;
+      eraseDirty = true;
       redrawInk();
     }
+  }
+
+  function pieceOf(s, points) {
+    return { page: s.page, tool: s.tool, color: s.color, width: s.width, points: points };
+  }
+
+  function beginErase(pt) {
+    eraseBefore = pageStrokes(current).slice();
+    erasePage = current;
+    eraseDirty = false;
+    eraseAt(pt);
+  }
+
+  function endErase() {
+    if (eraseBefore && eraseDirty) {
+      pageHistory(erasePage).push({ type: "clear", strokes: eraseBefore });
+      updateEditButtons();
+    }
+    eraseBefore = null;
+    eraseDirty = false;
   }
 
   function undo() {
@@ -452,10 +503,6 @@
     if (action.type === "add") {
       var idx = list.indexOf(action.stroke);
       if (idx >= 0) list.splice(idx, 1);
-    } else if (action.type === "erase") {
-      action.items.slice().sort(function (a, b) { return a.index - b.index; }).forEach(function (it) {
-        list.splice(Math.min(it.index, list.length), 0, it.stroke);
-      });
     } else if (action.type === "clear") {
       strokes[current] = action.strokes.slice();
     }
@@ -488,7 +535,12 @@
     try { stage.setPointerCapture(e.pointerId); } catch (err) { /* navegador antigo */ }
     e.preventDefault();
 
-    if (tool === "navigate") {
+    // Botão lateral da caneta (S Pen e afins) ou a ponta-borracha: este toque
+    // apaga, qualquer que seja a ferramenta escolhida na barra.
+    gestureTool = tool;
+    if (e.pointerType === "pen" && ((e.buttons & 32) || (e.buttons & 2) || e.button === 5 || e.button === 2)) gestureTool = "eraser";
+
+    if (gestureTool === "navigate") {
       gesture = { x: e.clientX, y: e.clientY, t: Date.now() };
       return;
     }
@@ -496,13 +548,12 @@
     if (!onSheet) { activePointer = null; return; }
     var pt = pointFromEvent(e);
     document.body.classList.add("drawing");
-    hideBar();
-    if (tool === "eraser") { eraseAt(pt); return; }
+    if (gestureTool === "eraser") { beginErase(pt); return; }
     drawing = {
       page: current,
-      tool: tool,
-      color: color[tool],
-      width: SIZES[tool][sizeIndex[tool]],
+      tool: gestureTool,
+      color: color[gestureTool],
+      width: SIZES[gestureTool][sizeIndex[gestureTool]],
       points: [pt]
     };
     queueRedraw();
@@ -511,7 +562,21 @@
   function onMove(e) {
     if (e.pointerId !== activePointer) return;
     e.preventDefault();
-    if (tool === "eraser") { eraseAt(pointFromEvent(e)); return; }
+    if (gestureTool === "eraser") {
+      if (!eraseBefore) return;
+      var moves = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      if (!moves || !moves.length) moves = [e];
+      for (var m = 0; m < moves.length; m++) eraseAt(pointFromEvent(moves[m]));
+      return;
+    }
+    // Apertou o botão da caneta no meio do traço: termina o risco e passa a apagar.
+    if (drawing && e.pointerType === "pen" && ((e.buttons & 32) || (e.buttons & 2))) {
+      finishStroke();
+      activePointer = e.pointerId;
+      gestureTool = "eraser";
+      beginErase(pointFromEvent(e));
+      return;
+    }
     if (!drawing) return;
     var events = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
     if (!events || !events.length) events = [e];
@@ -528,7 +593,8 @@
     if (e.pointerId !== activePointer) return;
     activePointer = null;
     document.body.classList.remove("drawing");
-    if (tool === "navigate" && gesture) {
+    if (gestureTool === "eraser") { endErase(); return; }
+    if (gestureTool === "navigate" && gesture) {
       var dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
       gesture = null;
       if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
@@ -548,44 +614,30 @@
   stage.addEventListener("pointercancel", onUp);
   stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
-  // ---------- barra discreta ----------
-  // A apresentação é o que importa (tablet/TV): a barra aparece no começo,
-  // some depois de alguns segundos e volta ao tocar no tracinho de baixo ou
-  // ao levar o mouse para a parte de baixo da tela. Some também assim que a
-  // pessoa começa a riscar, para não ficar na frente do traço.
+  // ---------- ferramentas no canto ----------
+  // A apresentação é o que importa (tablet/TV): fica só uma setinha no canto.
+  // Clicar nela abre/fecha as opções. Enquanto a pessoa risca, o canto não
+  // recebe toque (body.drawing), então o traço passa por baixo sem travar.
 
   var toolbar = document.getElementById("toolbar");
-  var handle = document.getElementById("handle");
-  var BAR_IDLE_MS = 3500;
-  var barTimer = null;
+  var toggle = document.getElementById("toggle");
   var cursorTimer = null;
 
-  function hideBar() {
-    clearTimeout(barTimer);
-    toolbar.classList.add("away");
-    handle.classList.remove("away");
+  function setOpen(open) {
+    toolbar.classList.toggle("closed", !open);
+    toggle.setAttribute("aria-expanded", String(open));
+    var label = open ? "Fechar ferramentas" : "Abrir ferramentas";
+    toggle.title = label;
+    toggle.setAttribute("aria-label", label);
   }
-  function showBar() {
-    toolbar.classList.remove("away");
-    handle.classList.add("away");
-    clearTimeout(barTimer);
-    barTimer = setTimeout(function () {
-      // Mouse parado em cima da barra: ainda está em uso.
-      if (toolbar.matches && toolbar.matches(":hover")) { showBar(); return; }
-      hideBar();
-    }, BAR_IDLE_MS);
-  }
-  handle.addEventListener("click", showBar);
-  toolbar.addEventListener("click", showBar);
-  toolbar.addEventListener("pointerdown", showBar);
-  toolbar.addEventListener("scroll", showBar);
+  toggle.addEventListener("click", function () { setOpen(toolbar.classList.contains("closed")); });
+  toggle.addEventListener("mousedown", function (e) { e.preventDefault(); });
 
-  document.addEventListener("mousemove", function (e) {
+  document.addEventListener("mousemove", function () {
     // Cursor some quando o mouse fica parado (bom para TV/projetor).
     document.body.classList.remove("idle");
     clearTimeout(cursorTimer);
     cursorTimer = setTimeout(function () { document.body.classList.add("idle"); }, 2500);
-    if (e.buttons === 0 && e.clientY > window.innerHeight - 90) showBar();
   });
 
   // ---------- ferramentas ----------
@@ -599,7 +651,6 @@
       : t === "eraser" ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='12' fill='rgba(255,255,255,0.35)' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E\") 14 14, crosshair"
       : "crosshair";
     if (t === "pen" || t === "marker") buildStyleControls();
-    showBar();
   }
 
   function buildStyleControls() {
