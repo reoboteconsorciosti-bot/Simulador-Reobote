@@ -13,76 +13,70 @@
   Para trocar a apresentação, basta substituir public/3As.pdf.
 -->
 <style>
-  :root {
-    --bg: #0b0f17;
-    --bar: rgba(17, 24, 39, 0.94);
-    --bar-border: rgba(255, 255, 255, 0.08);
-    --text: #f3f4f6;
-    --muted: #9ca3af;
-    --hover: rgba(255, 255, 255, 0.08);
-    --active: #2563eb;
-  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+  html, body { margin: 0; height: 100%; background: #000; color: #f5f5f5; overflow: hidden;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
   button { font: inherit; color: inherit; }
 
-  header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; min-height: 44px; }
-  header h1 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  header .hint { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
-
-  #stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+  /* A página ocupa a tela inteira; nada em volta. */
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     touch-action: none; user-select: none; -webkit-user-select: none; }
-  #sheet { position: relative; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); background: #fff; }
-  #sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  body.idle #stage { cursor: none !important; }
+  #sheet { position: relative; background: #000; }
+  #sheet canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #ink { touch-action: none; }
-  #sheet.busy #pdf { opacity: 0.55; transition: opacity 0.15s; }
+  #sheet.busy #pdf { opacity: 0.6; transition: opacity 0.15s; }
 
   #status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 12px; text-align: center; padding: 16px; color: var(--muted); font-size: 14px; }
+    gap: 12px; text-align: center; padding: 16px; color: #9ca3af; font-size: 14px; }
   #status a { color: #93c5fd; }
-  .spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.15); border-top-color: #fff;
+  .spinner { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.15); border-top-color: #fff;
     animation: spin 0.8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  #toolbar { display: flex; align-items: center; gap: 4px; margin: 8px auto 12px; padding: 6px; max-width: calc(100% - 16px);
-    background: var(--bar); border: 1px solid var(--bar-border); border-radius: 14px; overflow-x: auto;
-    scrollbar-width: none; flex-shrink: 0; }
+  /* Barra flutuante: pílula pequena, só ícones, some sozinha. */
+  #toolbar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+    display: flex; align-items: center; gap: 2px; padding: 4px; max-width: calc(100vw - 16px);
+    background: rgba(18, 18, 20, 0.72); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    overflow-x: auto; scrollbar-width: none; z-index: 10;
+    transition: opacity 0.25s ease, transform 0.25s ease; }
   #toolbar::-webkit-scrollbar { display: none; }
-  .sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--bar-border); flex-shrink: 0; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 10px;
-    border: 0; border-radius: 10px; background: transparent; cursor: pointer; flex-shrink: 0; font-size: 13px; white-space: nowrap; }
-  .btn:hover { background: var(--hover); }
-  .btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
-  .btn[aria-pressed="true"] { background: var(--active); color: #fff; }
-  .btn svg { width: 20px; height: 20px; flex-shrink: 0; }
-  .btn .label { display: inline; }
-  #counter { min-width: 64px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--muted); flex-shrink: 0; }
-  .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; flex-shrink: 0;
-    padding: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
-  .swatch[aria-pressed="true"] { border-color: #fff; outline: 2px solid var(--active); outline-offset: 1px; }
-  .size { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; display: inline-flex;
-    align-items: center; justify-content: center; flex-shrink: 0; }
-  .size:hover { background: var(--hover); }
-  .size[aria-pressed="true"] { background: rgba(37, 99, 235, 0.35); }
-  .size span { display: block; border-radius: 50%; background: currentColor; }
-  .group { display: inline-flex; align-items: center; gap: 4px; }
-  .hidden { display: none !important; }
+  #toolbar.away { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(12px); }
+  body.drawing #toolbar, body.drawing #handle { pointer-events: none; }
 
-  @media (max-width: 720px) {
-    header .hint { display: none; }
-    .btn .label { display: none; }
-    .btn { min-width: 38px; padding: 0 8px; }
-  }
+  /* Tracinho discreto que traz a barra de volta (toque/clique). */
+  #handle { position: fixed; left: 50%; bottom: env(safe-area-inset-bottom, 0px); transform: translateX(-50%);
+    width: 96px; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; z-index: 9;
+    display: flex; align-items: flex-end; justify-content: center; transition: opacity 0.25s ease; }
+  #handle span { display: block; width: 40px; height: 4px; margin-bottom: 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.38); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25); }
+  #handle.away { opacity: 0; pointer-events: none; }
+
+  .sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(255, 255, 255, 0.12); flex-shrink: 0; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0;
+    border: 0; border-radius: 999px; background: transparent; color: rgba(255, 255, 255, 0.82); cursor: pointer; flex-shrink: 0;
+    text-decoration: none; transition: background 0.15s ease, color 0.15s ease; }
+  .btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+  .btn:disabled { opacity: 0.3; cursor: default; background: transparent; }
+  .btn[aria-pressed="true"] { background: #fff; color: #111; }
+  .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .btn .label { display: none; }
+  #counter { min-width: 46px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums;
+    color: rgba(255, 255, 255, 0.6); flex-shrink: 0; }
+  .swatch { width: 20px; height: 20px; margin: 0 3px; border-radius: 50%; border: 0; cursor: pointer; flex-shrink: 0; padding: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); transition: transform 0.15s ease; }
+  .swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(18, 18, 20, 0.9), 0 0 0 4px #fff; transform: scale(0.9); }
+  .size { width: 30px; height: 36px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center; flex-shrink: 0; color: rgba(255, 255, 255, 0.45); padding: 0; }
+  .size:hover { color: rgba(255, 255, 255, 0.8); }
+  .size[aria-pressed="true"] { color: #fff; }
+  .size span { display: block; border-radius: 50%; background: currentColor; }
+  .group { display: inline-flex; align-items: center; gap: 0; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
-<header>
-  <h1>Apresentação Método 3As</h1>
-  <span class="hint">← → passam a página · P caneta · M marca-texto · E borracha · Ctrl+Z desfaz</span>
-</header>
-
 <main id="stage">
   <div id="sheet" class="hidden">
     <canvas id="pdf"></canvas>
@@ -90,6 +84,8 @@
   </div>
   <div id="status"><div class="spinner"></div><div id="status-text">Carregando apresentação…</div></div>
 </main>
+
+<button id="handle" class="away" title="Mostrar ferramentas" aria-label="Mostrar ferramentas"><span></span></button>
 
 <nav id="toolbar" aria-label="Ferramentas da apresentação">
   <button class="btn" id="prev" title="Página anterior (←)" aria-label="Página anterior">
@@ -252,7 +248,7 @@
 
   function computeLayout(n) {
     var size = pageSizes[n];
-    var pad = window.innerWidth < 720 ? 8 : 20;
+    var pad = 0;
     var availW = Math.max(50, stage.clientWidth - pad * 2);
     var availH = Math.max(50, stage.clientHeight - pad * 2);
     var scale = Math.min(availW / size.w, availH / size.h);
@@ -499,6 +495,8 @@
     var onSheet = e.target === inkCanvas || e.target === pdfCanvas;
     if (!onSheet) { activePointer = null; return; }
     var pt = pointFromEvent(e);
+    document.body.classList.add("drawing");
+    hideBar();
     if (tool === "eraser") { eraseAt(pt); return; }
     drawing = {
       page: current,
@@ -529,6 +527,7 @@
   function onUp(e) {
     if (e.pointerId !== activePointer) return;
     activePointer = null;
+    document.body.classList.remove("drawing");
     if (tool === "navigate" && gesture) {
       var dx = e.clientX - gesture.x, dy = e.clientY - gesture.y;
       gesture = null;
@@ -549,6 +548,46 @@
   stage.addEventListener("pointercancel", onUp);
   stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
+  // ---------- barra discreta ----------
+  // A apresentação é o que importa (tablet/TV): a barra aparece no começo,
+  // some depois de alguns segundos e volta ao tocar no tracinho de baixo ou
+  // ao levar o mouse para a parte de baixo da tela. Some também assim que a
+  // pessoa começa a riscar, para não ficar na frente do traço.
+
+  var toolbar = document.getElementById("toolbar");
+  var handle = document.getElementById("handle");
+  var BAR_IDLE_MS = 3500;
+  var barTimer = null;
+  var cursorTimer = null;
+
+  function hideBar() {
+    clearTimeout(barTimer);
+    toolbar.classList.add("away");
+    handle.classList.remove("away");
+  }
+  function showBar() {
+    toolbar.classList.remove("away");
+    handle.classList.add("away");
+    clearTimeout(barTimer);
+    barTimer = setTimeout(function () {
+      // Mouse parado em cima da barra: ainda está em uso.
+      if (toolbar.matches && toolbar.matches(":hover")) { showBar(); return; }
+      hideBar();
+    }, BAR_IDLE_MS);
+  }
+  handle.addEventListener("click", showBar);
+  toolbar.addEventListener("click", showBar);
+  toolbar.addEventListener("pointerdown", showBar);
+  toolbar.addEventListener("scroll", showBar);
+
+  document.addEventListener("mousemove", function (e) {
+    // Cursor some quando o mouse fica parado (bom para TV/projetor).
+    document.body.classList.remove("idle");
+    clearTimeout(cursorTimer);
+    cursorTimer = setTimeout(function () { document.body.classList.add("idle"); }, 2500);
+    if (e.buttons === 0 && e.clientY > window.innerHeight - 90) showBar();
+  });
+
   // ---------- ferramentas ----------
 
   function setTool(t) {
@@ -560,6 +599,7 @@
       : t === "eraser" ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Ccircle cx='14' cy='14' r='12' fill='rgba(255,255,255,0.35)' stroke='%23111' stroke-width='1.5'/%3E%3C/svg%3E\") 14 14, crosshair"
       : "crosshair";
     if (t === "pen" || t === "marker") buildStyleControls();
+    showBar();
   }
 
   function buildStyleControls() {
@@ -585,7 +625,6 @@
       b.setAttribute("aria-pressed", String(sizeIndex[tool] === i));
       var dot = document.createElement("span");
       dot.style.width = dot.style.height = dots[i] + "px";
-      dot.style.color = color[tool];
       b.appendChild(dot);
       b.addEventListener("click", function () { sizeIndex[tool] = i; buildStyleControls(); });
       sizesBox.appendChild(b);
