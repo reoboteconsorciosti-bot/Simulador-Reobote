@@ -22,7 +22,7 @@
   #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
     touch-action: none; user-select: none; -webkit-user-select: none; }
   body.idle #stage { cursor: none !important; }
-  #sheet { position: relative; background: #000; }
+  #sheet { position: relative; background: #000; overflow: hidden; }
   #sheet canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   #ink { touch-action: none; }
   #sheet.busy #pdf { opacity: 0.6; transition: opacity 0.15s; }
@@ -71,6 +71,27 @@
   .size:hover { color: rgba(255, 255, 255, 0.8); }
   .size[aria-pressed="true"] { color: #fff; }
   .size span { display: block; border-radius: 50%; background: currentColor; }
+  /* Papel em branco: folha por cima do PDF (e por baixo dos riscos). Todas as medidas
+     usam --u (1% da largura da folha), então ficam proporcionais em qualquer tela. */
+  #paper { position: absolute; inset: 0; background: #fff; color: #4b5563; overflow: hidden; pointer-events: none;
+    box-shadow: 0 -1.2em 3em rgba(0, 0, 0, 0.45); transform-origin: 50% 100%; will-change: transform;
+    /* Fechado: a folha fica abaixo da tela, levemente torta. Sai deslizando para baixo, mais rápido. */
+    transform: translateY(104%) rotate(2.2deg); visibility: hidden;
+    transition: transform 0.42s cubic-bezier(0.55, 0, 0.75, 0.4), visibility 0s linear 0.42s; }
+  /* Aberto: sobe como uma folha jogada na mesa, passa um tantinho do ponto e assenta. */
+  #paper.open { transform: none; visibility: visible;
+    transition: transform 0.62s cubic-bezier(0.2, 0.95, 0.3, 1.06), visibility 0s; }
+  #paper canvas { pointer-events: auto; touch-action: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #paper, #paper.open { transform: none; opacity: 0; transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
+    #paper.open { opacity: 1; transition: opacity 0.2s ease, visibility 0s; }
+  }
+  #paper .logo { position: absolute; left: calc(var(--u) * 3.2); top: calc(var(--u) * 2.6); height: calc(var(--u) * 4.6); width: auto; display: block; }
+  #paper .foot { position: absolute; left: calc(var(--u) * 3.2); right: calc(var(--u) * 3.2); bottom: calc(var(--u) * 1.6);
+    padding-top: calc(var(--u) * 1.1); border-top: calc(var(--u) * 0.14) solid #d1d5db; display: flex; align-items: center; justify-content: flex-start;
+    gap: calc(var(--u) * 3); font-size: calc(var(--u) * 1.05); line-height: 1.3; white-space: nowrap; }
+  #paper .foot span { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.6); }
+  #paper .foot svg { width: calc(var(--u) * 1.4); height: calc(var(--u) * 1.4); color: #00aeee; flex-shrink: 0; }
   .group { display: inline-flex; align-items: center; gap: 0; }
   .hidden { display: none !important; }
 </style>
@@ -80,6 +101,20 @@
   <div id="sheet" class="hidden">
     <canvas id="pdf"></canvas>
     <canvas id="ink"></canvas>
+    <div id="paper" aria-hidden="true">
+      <img class="logo" src="/reobote-logo.png" alt="Reobote Consórcios">
+      <div class="foot">
+        <span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+          Rua Marco Túlio Murano Garcia, 81 - Chácara Cachoeira, Campo Grande - MS, 79040-045
+        </span>
+        <span>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.16c3.2 0 3.58.02 4.85.07 3.25.15 4.77 1.7 4.92 4.92.05 1.27.07 1.65.07 4.85s-.02 3.58-.07 4.85c-.15 3.23-1.67 4.77-4.92 4.92-1.27.05-1.65.07-4.85.07s-3.58-.02-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.18 15.58 2.16 15.2 2.16 12s.02-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.18 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.3.27 16.95.07 15.67.01 15.26 0 12 0Zm0 5.84A6.16 6.16 0 1 0 12 18.16 6.16 6.16 0 0 0 12 5.84Zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.4-11.84a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z"/></svg>
+          reoboteconsorcios
+        </span>
+      </div>
+      <canvas id="paperInk"></canvas>
+    </div>
   </div>
   <div id="status"><div class="spinner"></div><div id="status-text">Carregando apresentação…</div></div>
 </main>
@@ -128,6 +163,14 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
     <span class="label">Caneta</span>
   </button>
+  <button class="btn" id="paperBtn" title="Papel em branco para escrever (B)" aria-label="Papel em branco" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
+    <span class="label">Papel em branco</span>
+  </button>
+  <button class="btn hidden" id="paperSave" title="Baixar o papel riscado em PDF" aria-label="Baixar o papel em PDF">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+    <span class="label">Baixar papel</span>
+  </button>
   <button class="btn" data-tool="eraser" title="Borracha: apaga o risco tocado (E)" aria-label="Borracha">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
     <span class="label">Borracha</span>
@@ -163,7 +206,9 @@
   var stage = document.getElementById("stage");
   var sheet = document.getElementById("sheet");
   var pdfCanvas = document.getElementById("pdf");
-  var inkCanvas = document.getElementById("ink");
+  var pdfInk = document.getElementById("ink");
+  var paperInk = document.getElementById("paperInk");
+  var inkCanvas = pdfInk;  // a camada de riscos ATIVA: a do PDF, ou a do papel em branco
   var statusBox = document.getElementById("status");
   var statusText = document.getElementById("status-text");
   var counter = document.getElementById("counter");
@@ -189,7 +234,11 @@
   var color = { pen: PALETTES.pen[0], marker: PALETTES.marker[0] };
   var sizeIndex = { pen: 1, marker: 1 };
 
-  var strokes = {};        // página → [stroke]
+  var paperMode = false;   // papel em branco aberto por cima do PDF
+  var paperEl = document.getElementById("paper");
+  var paperBtn = document.getElementById("paperBtn");
+  var paperSaveBtn = document.getElementById("paperSave");
+  var strokes = {};        // página (ou "paper") → [stroke]
   var history = {};        // página → [ação para desfazer]
   var drawing = null;      // risco em andamento
   var activePointer = null;
@@ -294,8 +343,9 @@
     });
   }
 
-  function showPage(n) {
+  function showPage(n, keepPaper) {
     if (!doc) return;
+    if (paperMode && !keepPaper) setPaper(false);
     n = Math.max(1, Math.min(pageCount, n));
     finishStroke();
     current = n;
@@ -311,12 +361,14 @@
       layoutInfo = l;
       sheet.style.width = l.cssW + "px";
       sheet.style.height = l.cssH + "px";
+      sheet.style.setProperty("--u", (l.cssW / 100) + "px");
       var bw = Math.round(l.cssW * l.dpr);
       var bh = Math.round(l.cssH * l.dpr);
       if (sizeChanged || pdfCanvas.width !== bw || pdfCanvas.height !== bh) {
         pdfCanvas.width = bw; pdfCanvas.height = bh;
       }
-      inkCanvas.width = bw; inkCanvas.height = bh;
+      pdfInk.width = bw; pdfInk.height = bh;
+      paperInk.width = bw; paperInk.height = bh;
       redrawInk();
 
       sheet.classList.add("busy");
@@ -339,26 +391,28 @@
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(function () { if (doc) showPage(current); }, 120);
+    resizeTimer = setTimeout(function () { if (doc) showPage(current, true); }, 120);
   });
 
   // ---------- riscos ----------
 
+  // Os riscos do papel em branco ficam à parte, numa "página" própria.
+  function inkKey() { return paperMode ? "paper" : current; }
   function pageStrokes(n) { return strokes[n] || (strokes[n] = []); }
   function pageHistory(n) { return history[n] || (history[n] = []); }
 
   function strokeWidthPx(s) { return s.width * layoutInfo.cssW * layoutInfo.dpr; }
 
-  function paintStroke(ctx, s) {
+  function paintStroke(ctx, s, dims) {
     var pts = s.points;
     if (!pts.length) return;
-    var w = layoutInfo.cssW * layoutInfo.dpr;
-    var h = layoutInfo.cssH * layoutInfo.dpr;
+    var w = dims ? dims.w : layoutInfo.cssW * layoutInfo.dpr;
+    var h = dims ? dims.h : layoutInfo.cssH * layoutInfo.dpr;
     ctx.save();
     ctx.globalAlpha = s.tool === "marker" ? 0.38 : 1;
     ctx.strokeStyle = s.color;
     ctx.fillStyle = s.color;
-    ctx.lineWidth = strokeWidthPx(s);
+    ctx.lineWidth = s.width * w;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     if (pts.length === 1) {
@@ -392,7 +446,7 @@
     if (!layoutInfo) return;
     var ctx = inkCanvas.getContext("2d");
     ctx.clearRect(0, 0, inkCanvas.width, inkCanvas.height);
-    var list = pageStrokes(current);
+    var list = pageStrokes(inkKey());
     for (var i = 0; i < list.length; i++) paintStroke(ctx, list[i]);
     if (drawing) paintStroke(ctx, drawing);
   }
@@ -428,7 +482,7 @@
   // versão que apagava só o trecho foi descartada). Os riscos nunca são
   // alterados: o desfazer devolve a lista de antes do gesto inteiro.
   function eraseAt(pt) {
-    var list = pageStrokes(current);
+    var list = pageStrokes(inkKey());
     var w = layoutInfo.cssW, h = layoutInfo.cssH;
     var px = pt[0] * w, py = pt[1] * h;
     var out = [];
@@ -443,15 +497,15 @@
       if (!hit) out.push(s);
     }
     if (out.length !== list.length) {
-      strokes[current] = out;
+      strokes[inkKey()] = out;
       eraseDirty = true;
       redrawInk();
     }
   }
 
   function beginErase(pt) {
-    eraseBefore = pageStrokes(current).slice();
-    erasePage = current;
+    eraseBefore = pageStrokes(inkKey()).slice();
+    erasePage = inkKey();
     eraseDirty = false;
     eraseAt(pt);
   }
@@ -467,15 +521,15 @@
 
   function undo() {
     finishStroke();
-    var h = pageHistory(current);
+    var h = pageHistory(inkKey());
     var action = h.pop();
     if (!action) return;
-    var list = pageStrokes(current);
+    var list = pageStrokes(inkKey());
     if (action.type === "add") {
       var idx = list.indexOf(action.stroke);
       if (idx >= 0) list.splice(idx, 1);
     } else if (action.type === "clear") {
-      strokes[current] = action.strokes.slice();
+      strokes[inkKey()] = action.strokes.slice();
     }
     updateEditButtons();
     redrawInk();
@@ -483,17 +537,17 @@
 
   function clearPage() {
     finishStroke();
-    var list = pageStrokes(current);
+    var list = pageStrokes(inkKey());
     if (!list.length) return;
-    pageHistory(current).push({ type: "clear", strokes: list.slice() });
-    strokes[current] = [];
+    pageHistory(inkKey()).push({ type: "clear", strokes: list.slice() });
+    strokes[inkKey()] = [];
     updateEditButtons();
     redrawInk();
   }
 
   function updateEditButtons() {
-    undoBtn.disabled = !pageHistory(current).length;
-    clearBtn.disabled = !pageStrokes(current).length;
+    undoBtn.disabled = !pageHistory(inkKey()).length;
+    clearBtn.disabled = !pageStrokes(inkKey()).length;
   }
 
   // ---------- ponteiro (mouse, dedo, caneta) ----------
@@ -524,7 +578,7 @@
     document.body.classList.add("drawing");
     if (gestureTool === "eraser") { beginErase(pt); return; }
     drawing = {
-      page: current,
+      page: inkKey(),
       tool: gestureTool,
       color: color[gestureTool],
       width: SIZES[gestureTool][sizeIndex[gestureTool]],
@@ -587,6 +641,156 @@
   stage.addEventListener("pointerup", onUp);
   stage.addEventListener("pointercancel", onUp);
   stage.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  // ---------- papel em branco ----------
+  // Folha branca com a logo e o rodapé da Reobote por cima do PDF, para o
+  // consultor escrever à vontade. Os riscos dela ficam separados dos do PDF;
+  // fechar o papel volta à mesma página e o que foi escrito continua lá
+  // quando abrir de novo (até fechar a aba).
+  function setPaper(on) {
+    if (on === paperMode) return;
+    finishStroke();
+    paperMode = on;
+    paperEl.classList.toggle("open", on);
+    paperEl.setAttribute("aria-hidden", String(!on));
+    inkCanvas = on ? paperInk : pdfInk;
+    paperBtn.setAttribute("aria-pressed", String(on));
+    paperSaveBtn.classList.toggle("hidden", !on);
+    paperBtn.title = on ? "Voltar à apresentação (B)" : "Papel em branco para escrever (B)";
+    counter.textContent = on ? "Papel" : current + " / " + pageCount;
+    if (on && tool === "navigate") setTool("pen");
+    updateEditButtons();
+    redrawInk();
+  }
+  paperBtn.addEventListener("click", function () { if (doc) setPaper(!paperMode); });
+
+  // ---------- baixar o papel em PDF ----------
+  // Desenha o papel (logo, linha, rodapé e os riscos) num canvas grande e
+  // embrulha a imagem num PDF de uma página — sem biblioteca, o próprio
+  // arquivo é montado aqui. Fica nítido ao imprimir ou mandar pro cliente.
+  var PAPER_ADDRESS = "Rua Marco Túlio Murano Garcia, 81 - Chácara Cachoeira, Campo Grande - MS, 79040-045";
+  var PAPER_INSTAGRAM = "reoboteconsorcios";
+  var PIN_PATH = "M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z";
+  var INSTA_PATH = "M12 2.16c3.2 0 3.58.02 4.85.07 3.25.15 4.77 1.7 4.92 4.92.05 1.27.07 1.65.07 4.85s-.02 3.58-.07 4.85c-.15 3.23-1.67 4.77-4.92 4.92-1.27.05-1.65.07-4.85.07s-3.58-.02-4.85-.07c-3.26-.15-4.77-1.7-4.92-4.92C2.18 15.58 2.16 15.2 2.16 12s.02-3.58.07-4.85C2.38 3.92 3.9 2.38 7.15 2.23 8.42 2.18 8.8 2.16 12 2.16M12 0C8.74 0 8.33.01 7.05.07 2.7.27.27 2.69.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.2 4.36 2.62 6.78 6.98 6.98C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c4.35-.2 6.78-2.62 6.98-6.98.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95C23.73 2.7 21.3.27 16.95.07 15.67.01 15.26 0 12 0Zm0 5.84A6.16 6.16 0 1 0 12 18.16 6.16 6.16 0 0 0 12 5.84Zm0 10.16a4 4 0 1 1 0-8 4 4 0 0 1 0 8Zm6.4-11.84a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88Z";
+
+  function loadLogo() {
+    return new Promise(function (resolve) {
+      var img = paperEl.querySelector(".logo");
+      if (img && img.complete && img.naturalWidth) return resolve(img);
+      var fresh = new Image();
+      fresh.onload = function () { resolve(fresh); };
+      fresh.onerror = function () { resolve(null); };
+      fresh.src = "/reobote-logo.png";
+    });
+  }
+
+  function renderPaperCanvas(logo) {
+    var W = 2480;
+    var H = Math.round(W * layoutInfo.cssH / layoutInfo.cssW);
+    var u = W / 100;
+    var c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, W, H);
+
+    if (logo) {
+      var lh = u * 4.6, lw = lh * logo.naturalWidth / logo.naturalHeight;
+      ctx.drawImage(logo, u * 3.2, u * 2.6, lw, lh);
+    }
+
+    // Rodapé: linha cinza e, abaixo, endereço e Instagram com ícones.
+    var lineTop = H - u * 1.6 - u * 2.64;
+    ctx.fillStyle = "#d1d5db";
+    ctx.fillRect(u * 3.2, lineTop, W - u * 6.4, u * 0.14);
+    var cy = lineTop + u * 0.14 + u * 1.1 + u * 0.7;
+    var icon = u * 1.4;
+    ctx.font = (u * 1.05) + "px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+    ctx.textBaseline = "middle";
+    var x = u * 3.2;
+
+    function drawIcon(kind) {
+      ctx.save();
+      ctx.translate(x, cy - icon / 2);
+      ctx.scale(icon / 24, icon / 24);
+      if (kind === "pin") {
+        ctx.strokeStyle = "#00aeee"; ctx.lineWidth = 2; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.stroke(new Path2D(PIN_PATH));
+        ctx.beginPath(); ctx.arc(12, 10, 3, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#00aeee";
+        ctx.fill(new Path2D(INSTA_PATH));
+      }
+      ctx.restore();
+      x += icon + u * 0.6;
+    }
+    function drawText(t) {
+      ctx.fillStyle = "#4b5563";
+      ctx.fillText(t, x, cy);
+      x += ctx.measureText(t).width;
+    }
+    drawIcon("pin"); drawText(PAPER_ADDRESS);
+    x += u * 3;
+    drawIcon("insta"); drawText(PAPER_INSTAGRAM);
+
+    // Riscos do papel, na mesma proporção da tela.
+    var list = pageStrokes("paper");
+    for (var i = 0; i < list.length; i++) paintStroke(ctx, list[i], { w: W, h: H });
+    return c;
+  }
+
+  // PDF de uma página com a imagem JPEG (sem biblioteca).
+  function buildPdf(jpeg, imgW, imgH) {
+    var pw = 842, ph = Math.round(pw * imgH / imgW * 100) / 100;
+    var enc = new TextEncoder();
+    var parts = [], offsets = [], length = 0;
+    function push(data) { var b = typeof data === "string" ? enc.encode(data) : data; parts.push(b); length += b.length; }
+    function obj(n, body) { offsets[n] = length; push(n + " 0 obj\n" + body + "\nendobj\n"); }
+    push("%PDF-1.4\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+    obj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pw + " " + ph + "] /Contents 4 0 R /Resources << /XObject << /Im0 5 0 R >> >> >>");
+    var content = "q " + pw + " 0 0 " + ph + " 0 0 cm /Im0 Do Q";
+    obj(4, "<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream");
+    offsets[5] = length;
+    push("5 0 obj\n<< /Type /XObject /Subtype /Image /Width " + imgW + " /Height " + imgH + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpeg.length + " >>\nstream\n");
+    push(jpeg);
+    push("\nendstream\nendobj\n");
+    var xref = length;
+    var table = "xref\n0 6\n0000000000 65535 f \n";
+    for (var n = 1; n <= 5; n++) table += ("0000000000" + offsets[n]).slice(-10) + " 00000 n \n";
+    push(table + "trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    var out = new Uint8Array(length), pos = 0;
+    parts.forEach(function (b) { out.set(b, pos); pos += b.length; });
+    return out;
+  }
+
+  function savePaperPdf() {
+    if (!paperMode || !layoutInfo) return;
+    finishStroke();
+    paperSaveBtn.disabled = true;
+    loadLogo().then(function (logo) {
+      var canvas = renderPaperCanvas(logo);
+      var dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      var bin = atob(dataUrl.split(",")[1]);
+      var jpeg = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) jpeg[i] = bin.charCodeAt(i);
+      var pdf = buildPdf(jpeg, canvas.width, canvas.height);
+      var d = new Date();
+      var stamp = ("0" + d.getDate()).slice(-2) + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + d.getFullYear();
+      var url = URL.createObjectURL(new Blob([pdf], { type: "application/pdf" }));
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "Apresentação Reobote Consórcios " + stamp + ".pdf";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    }).catch(function () {
+      alert("Não foi possível gerar o PDF do papel.");
+    }).then(function () { paperSaveBtn.disabled = false; });
+  }
+  paperSaveBtn.addEventListener("click", savePaperPdf);
 
   // ---------- ferramentas no canto ----------
   // A apresentação é o que importa (tablet/TV): no canto ficam só Navegar,
@@ -704,11 +908,16 @@
     else if (k === "p" || k === "P") setTool("pen");
     else if (k === "m" || k === "M") setTool("marker");
     else if (k === "e" || k === "E") setTool("eraser");
+    else if (k === "b" || k === "B") { if (doc) setPaper(!paperMode); }
     else if (k === "v" || k === "V") setTool("navigate");
     else if (k === "f" || k === "F") { if (canFullscreen) toggleFullscreen(); }
   });
 
   setTool("navigate");
+  // Atalho para abrir já no papel em branco: .../apresentacao-3as.html#papel
+  if (location.hash === "#papel") {
+    var waitPaper = setInterval(function () { if (doc && layoutInfo) { clearInterval(waitPaper); setPaper(true); } }, 100);
+  }
 })();
 </script>
 </body>
